@@ -1,0 +1,55 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Harada Chart</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 12px; background: #fff; color: #222; }
+  .bar { display: flex; gap: 8px; align-items: center; justify-content: center; margin-bottom: 10px; }
+  .bar h1 { font-size: 18px; margin: 0 12px 0 0; }
+  #grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+          width: min(96vw, calc(100vh - 70px)); aspect-ratio: 1; margin: auto; }
+  .block { display: grid; grid-template: repeat(3, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 2px; }
+  textarea { width: 100%; height: 100%; box-sizing: border-box; resize: none; border: 1px solid #ccc;
+             border-radius: 3px; padding: 4px; font: 12px/1.3 system-ui, sans-serif; text-align: center; }
+  .sub  { background: #eef3ff; font-weight: 600; }
+  .goal { background: #222; color: #fff; font-weight: 700; font-size: 14px; }
+  @media print { .bar button { display: none; } #grid { width: 100%; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Harada Chart</h1>
+  <button onclick="print()">Print / PDF</button>
+  <button onclick="if (confirm('Clear everything?')) { localStorage.removeItem('harada'); location.reload(); }">Clear</button>
+</div>
+<div id="grid"></div>
+<script>
+  // 9 blocks x 9 cells. Center block: main goal + 8 areas.
+  // Each area is mirrored into the center of its outer block; the 8 cells around it are its actions.
+  const saved = JSON.parse(localStorage.getItem('harada') || '[]');
+  const cells = [];
+  const num = i => (i < 4 ? i + 1 : i);
+
+  for (let b = 0; b < 9; b++) {
+    const block = document.createElement('div');
+    block.className = 'block';
+    for (let c = 0; c < 9; c++) {
+      const t = document.createElement('textarea');
+      if (b === 4 && c === 4) { t.className = 'goal'; t.placeholder = 'Main goal'; }
+      else if (b === 4)       { t.className = 'sub'; t.placeholder = 'Area ' + num(c); }
+      else if (c === 4)       { t.className = 'sub'; t.placeholder = 'Area ' + num(b); t.readOnly = true; t.tabIndex = -1; }
+      t.value = saved[b * 9 + c] || '';
+      t.oninput = save;
+      block.append(t);
+      cells.push(t);
+    }
+    document.getElementById('grid').append(block);
+  }
+
+  function sync() { for (let b = 0; b < 9; b++) if (b !== 4) cells[b * 9 + 4].value = cells[36 + b].value; }
+  function save() { sync(); localStorage.setItem('harada', JSON.stringify(cells.map(t => t.value))); }
+  sync();
+</script>
+</body>
+</html>
